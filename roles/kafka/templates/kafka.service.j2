@@ -1,0 +1,28 @@
+[Unit]
+Description=Apache Kafka Server - KRaft Mode
+Documentation=https://kafka.apache.org/documentation/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ kafka_user }}
+Group={{ kafka_group }}
+
+Environment="KAFKA_HEAP_OPTS={{ kafka_heap_opts }}"
+Environment="KAFKA_JVM_PERFORMANCE_OPTS={{ kafka_jvm_performance_opts }}"
+
+ExecStart={{ kafka_install_dir }}/bin/kafka-server-start.sh {{ kafka_config_file }}
+ExecStop={{ kafka_install_dir }}/bin/kafka-server-stop.sh
+
+Restart=on-failure
+RestartSec=10
+
+LimitNOFILE={{ kafka_limit_nofile }}
+LimitNPROC={{ kafka_limit_nproc }}
+
+StandardOutput=append:{{ kafka_log_dir }}/kafka.log
+StandardError=append:{{ kafka_log_dir }}/kafka-error.log
+
+[Install]
+WantedBy=multi-user.target

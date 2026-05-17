@@ -1,0 +1,21 @@
+---
+- name: Configure Kafka user limits
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/kafka.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      {{ kafka_user }} soft nofile {{ kafka_limit_nofile }}
+      {{ kafka_user }} hard nofile {{ kafka_limit_nofile }}
+      {{ kafka_user }} soft nproc  {{ kafka_limit_nproc }}
+      {{ kafka_user }} hard nproc  {{ kafka_limit_nproc }}
+
+- name: Configure Kafka sysctl settings
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: true
+    sysctl_file: /etc/sysctl.d/99-kafka.conf
+  loop: "{{ kafka_sysctl_settings | dict2items }}"

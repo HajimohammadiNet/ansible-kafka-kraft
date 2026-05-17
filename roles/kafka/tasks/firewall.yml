@@ -1,0 +1,33 @@
+---
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+
+- name: Build Kafka firewall peer list
+  ansible.builtin.set_fact:
+    kafka_firewall_peer_hosts: "{{ (groups[kafka_broker_group_name] + groups[kafka_controller_group_name]) | unique }}"
+
+- name: Allow Kafka broker traffic from Kafka nodes
+  ansible.builtin.command: >-
+    ufw allow from {{ hostvars[item].kafka_advertised_host | default(hostvars[item].ansible_host) }}
+    to any port {{ kafka_broker_port }} proto tcp
+  loop: "{{ kafka_firewall_peer_hosts }}"
+  when: kafka_is_broker | bool
+  changed_when: false
+
+- name: Allow Kafka controller traffic only from controller nodes
+  ansible.builtin.command: >-
+    ufw allow from {{ hostvars[item].kafka_advertised_host | default(hostvars[item].ansible_host) }}
+    to any port {{ kafka_controller_port }} proto tcp
+  loop: "{{ groups[kafka_controller_group_name] }}"
+  when: kafka_is_controller | bool
+  changed_when: false
+
+- name: Allow Kafka client CIDRs to broker port
+  ansible.builtin.command: >-
+    ufw allow from {{ item }} to any port {{ kafka_broker_port }} proto tcp
+  loop: "{{ kafka_client_allowed_cidrs }}"
+  when: kafka_is_broker | bool
+  changed_when: false

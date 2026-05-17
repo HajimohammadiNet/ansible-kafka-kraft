@@ -1,0 +1,65 @@
+---
+- name: Install required packages
+  ansible.builtin.apt:
+    name: "{{ kafka_required_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create Kafka group
+  ansible.builtin.group:
+    name: "{{ kafka_group }}"
+    system: true
+
+- name: Create Kafka user
+  ansible.builtin.user:
+    name: "{{ kafka_user }}"
+    group: "{{ kafka_group }}"
+    home: "{{ kafka_install_dir }}"
+    shell: /usr/sbin/nologin
+    system: true
+    create_home: false
+
+- name: Download Kafka archive without checksum
+  ansible.builtin.get_url:
+    url: "{{ kafka_download_url }}"
+    dest: "{{ kafka_archive_path }}"
+    mode: '0644'
+  when: kafka_download_checksum | length == 0
+
+- name: Download Kafka archive with checksum
+  ansible.builtin.get_url:
+    url: "{{ kafka_download_url }}"
+    dest: "{{ kafka_archive_path }}"
+    checksum: "{{ kafka_download_checksum }}"
+    mode: '0644'
+  when: kafka_download_checksum | length > 0
+
+- name: Extract Kafka archive
+  ansible.builtin.unarchive:
+    src: "{{ kafka_archive_path }}"
+    dest: "{{ kafka_base_dir }}"
+    remote_src: true
+    creates: "{{ kafka_release_dir }}/bin/kafka-server-start.sh"
+    owner: "{{ kafka_user }}"
+    group: "{{ kafka_group }}"
+
+- name: Point /opt/kafka to selected Kafka release
+  ansible.builtin.file:
+    src: "{{ kafka_release_dir }}"
+    dest: "{{ kafka_install_dir }}"
+    state: link
+    force: true
+    owner: "{{ kafka_user }}"
+    group: "{{ kafka_group }}"
+
+- name: Create Kafka data and log directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ kafka_user }}"
+    group: "{{ kafka_group }}"
+    mode: '0750'
+  loop:
+    - "{{ kafka_data_dir }}"
+    - "{{ kafka_log_dir }}"

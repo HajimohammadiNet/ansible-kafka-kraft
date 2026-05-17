@@ -1,0 +1,12 @@
+---
+- name: Check if Kafka storage is already formatted
+  ansible.builtin.stat:
+    path: "{{ kafka_data_dir }}/meta.properties"
+  register: kafka_meta_properties
+
+- name: Format Kafka storage for KRaft
+  ansible.builtin.command:
+    cmd: "{{ kafka_install_dir }}/bin/kafka-storage.sh format -t {{ kafka_cluster_id }} -c {{ kafka_config_file }}"
+  become_user: "{{ kafka_user }}"
+  when: not kafka_meta_properties.stat.exists
+  changed_when: true

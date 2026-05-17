@@ -1,0 +1,54 @@
+---
+- name: Check required inventory groups exist
+  ansible.builtin.assert:
+    that:
+      - groups[kafka_controller_group_name] is defined
+      - groups[kafka_broker_group_name] is defined
+      - groups[kafka_controller_group_name] | length >= 1
+      - groups[kafka_broker_group_name] | length >= 1
+    fail_msg: "Inventory must define kafka_controllers and kafka_brokers groups."
+
+- name: Calculate Kafka node role membership
+  ansible.builtin.set_fact:
+    kafka_is_controller: "{{ inventory_hostname in groups[kafka_controller_group_name] }}"
+    kafka_is_broker: "{{ inventory_hostname in groups[kafka_broker_group_name] }}"
+
+- name: Calculate Kafka process roles
+  ansible.builtin.set_fact:
+    kafka_process_roles: "{{ (['broker'] if kafka_is_broker else []) + (['controller'] if kafka_is_controller else []) }}"
+
+- name: Validate this host has at least one Kafka role
+  ansible.builtin.assert:
+    that:
+      - kafka_process_roles | length > 0
+    fail_msg: "Host {{ inventory_hostname }} must be in kafka_brokers, kafka_controllers, or both."
+
+- name: Validate required per-host variables
+  ansible.builtin.assert:
+    that:
+      - kafka_node_id is defined
+      - kafka_node_id | int > 0
+      - kafka_advertised_host is defined or ansible_host is defined
+    fail_msg: "Each Kafka host must define kafka_node_id and either kafka_advertised_host or ansible_host."
+
+- name: Validate cluster UUID is explicitly configured
+  ansible.builtin.assert:
+    that:
+      - kafka_cluster_id is defined
+      - kafka_cluster_id | length > 20
+      - kafka_cluster_id != 'CHANGE_ME_GENERATE_ONCE_WITH_kafka-storage.sh_random-uuid'
+    fail_msg: "Set kafka_cluster_id in group_vars/kafka_nodes.yml. Generate it once with kafka-storage.sh random-uuid and keep it forever."
+
+- name: Show controller quorum size warning for even controller counts
+  ansible.builtin.debug:
+    msg: "WARNING: You have an even number of KRaft controllers ({{ groups[kafka_controller_group_name] | length }}). Prefer 3 or 5 controllers for quorum-based HA."
+  when: (groups[kafka_controller_group_name] | length | int) is even
+
+- name: Validate replication defaults do not exceed broker count
+  ansible.builtin.assert:
+    that:
+      - kafka_default_replication_factor | int <= groups[kafka_broker_group_name] | length
+      - kafka_offsets_topic_replication_factor | int <= groups[kafka_broker_group_name] | length
+      - kafka_transaction_state_log_replication_factor | int <= groups[kafka_broker_group_name] | length
+      - kafka_min_insync_replicas | int <= kafka_default_replication_factor | int
+    fail_msg: "Replication settings cannot exceed the number of Kafka broker nodes."

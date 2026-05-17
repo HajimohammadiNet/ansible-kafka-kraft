@@ -1,0 +1,5 @@
+*.retry
+.ansible/
+*.log
+*.tgz
+.DS_Store

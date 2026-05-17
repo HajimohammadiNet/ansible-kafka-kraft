@@ -1,0 +1,22 @@
+---
+- name: Wait for broker listener
+  ansible.builtin.wait_for:
+    host: "{{ kafka_advertised_host | default(ansible_host) }}"
+    port: "{{ kafka_broker_port }}"
+    timeout: 60
+  when: kafka_is_broker | bool
+
+- name: Wait for controller listener
+  ansible.builtin.wait_for:
+    host: "{{ kafka_advertised_host | default(ansible_host) }}"
+    port: "{{ kafka_controller_port }}"
+    timeout: 60
+  when: kafka_is_controller | bool
+
+- name: Run Kafka broker API validation from first broker
+  ansible.builtin.command:
+    cmd: "{{ kafka_install_dir }}/bin/kafka-broker-api-versions.sh --bootstrap-server {{ hostvars[groups[kafka_broker_group_name][0]].kafka_advertised_host | default(hostvars[groups[kafka_broker_group_name][0]].ansible_host) }}:{{ kafka_broker_port }}"
+  become_user: "{{ kafka_user }}"
+  changed_when: false
+  run_once: true
+  when: groups[kafka_broker_group_name] | length > 0

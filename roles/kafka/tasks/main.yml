@@ -1,0 +1,26 @@
+---
+- name: Preflight checks
+  ansible.builtin.import_tasks: preflight.yml
+
+- name: Install Kafka
+  ansible.builtin.import_tasks: install.yml
+
+- name: Tune operating system
+  ansible.builtin.import_tasks: tune.yml
+
+- name: Configure Kafka
+  ansible.builtin.import_tasks: configure.yml
+
+- name: Format Kafka storage
+  ansible.builtin.import_tasks: format.yml
+
+- name: Configure Kafka systemd service
+  ansible.builtin.import_tasks: service.yml
+
+- name: Configure firewall
+  ansible.builtin.import_tasks: firewall.yml
+  when: kafka_manage_ufw | bool
+
+- name: Validate Kafka
+  ansible.builtin.import_tasks: validate.yml
+  when: kafka_validate_after_deploy | bool

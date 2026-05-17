@@ -1,0 +1,19 @@
+---
+- name: Render Kafka systemd service
+  ansible.builtin.template:
+    src: kafka.service.j2
+    dest: /etc/systemd/system/{{ kafka_service_name }}.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart kafka
+
+- name: Flush handlers before enabling service
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start Kafka
+  ansible.builtin.systemd:
+    name: "{{ kafka_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true

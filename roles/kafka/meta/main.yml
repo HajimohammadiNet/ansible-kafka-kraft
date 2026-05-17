@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: kafka
+  namespace: community
+  author: your_name
+  description: Deploy Apache Kafka KRaft clusters on Linux
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - kafka
+    - kraft
+    - streaming
+    - ubuntu
+
+dependencies: []
